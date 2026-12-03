@@ -82,8 +82,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <svg style="display:none"><symbol id="s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="p" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="f" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="r" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol><symbol id="g" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol><symbol id="b" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="k" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></symbol></svg>
 <div id="lib"><header><div class="row"><div class="logo">漫画<small>Reader</small></div>
 <button class="ib" id="rnd" aria-label="Random manga"><svg class="i"><use href="#r"/></svg></button>
-<button class="ib" id="scan" aria-label="Scan folder"><svg class="i"><use href="#f"/></svg></button>
-<button class="ib on" id="imp" aria-label="Import ZIP"><svg class="i"><use href="#p"/></svg></button>
+<button class="ib" id="scan" aria-label="Load folder"><svg class="i"><use href="#f"/></svg></button>
+<button class="ib on" id="imp" aria-label="Add ZIP to app folder"><svg class="i"><use href="#p"/></svg></button>
 <button class="ib" id="set" aria-label="Settings"><svg class="i"><use href="#g"/></svg></button></div>
 <div class="search"><svg class="i"><use href="#s"/></svg><input type="search" id="q" placeholder="Search title, artist, language…" autocomplete="off"></div></header>
 <div class="filters"><select class="chip" id="fa"><option value="">All artists</option></select><select class="chip" id="fl"><option value="">All languages</option></select>
@@ -134,7 +134,7 @@ async function refresh(){LIB=(await all()).map(m=>({...m,p:parse(m.name||m.id)})
 const fill=(id,key,lbl)=>{const v=$(id).value,set=[...new Set(LIB.flatMap(m=>m.p[key]))].sort();$(id).innerHTML=`<option value="">${lbl}</option>`+set.map(x=>`<option>${esc(x)}</option>`).join('');$(id).value=v};
 fill('fa','artists','All artists');fill('fl','langs','All languages');render()}
 function render(){const q=$('q').value.toLowerCase().trim(),fa=$('fa').value,fl=$('fl').value;const g=$('grid');
-if(!LIB.length){g.innerHTML='';g.style.display='block';g.innerHTML=`<div class="empty"><svg class="i" style="width:44px;height:44px"><use href="#k"/></svg><b>Your library is empty</b>Put ZIP files in <code>Documents/MangaReader</code> and tap the folder button, or tap + to pick them.<br><br>Name them <code>Title [Artist] [Language]</code><br><code>@</code> adds a favourite · <code>$</code> marks new</div>`;$('cnt').textContent='';return}
+if(!LIB.length){g.innerHTML='';g.style.display='block';g.innerHTML=`<div class="empty"><svg class="i" style="width:44px;height:44px"><use href="#k"/></svg><b>Your library is empty</b>Put ZIP files in <code>Documents/MangaReader</code> and tap the folder button to load them, or tap + to pick a ZIP and move it into that folder.<br><br>Name them <code>Title [Artist] [Language]</code><br><code>@</code> adds a favourite · <code>$</code> marks new</div>`;$('cnt').textContent='';return}
 g.style.display='';
 const v=LIB.filter(m=>{const P=m.p,pr=prog[m.id]||0;return(!q||[P.title,...P.artists,...P.langs].join(' ').toLowerCase().includes(q))&&(!fa||P.artists.includes(fa))&&(!fl||P.langs.includes(fl))&&(!F.fav||isFav(m))&&(!F.unread||!pr)&&(!F.new||P.isNew)});
 $('cnt').textContent=`${v.length} of ${LIB.length}`;
@@ -153,22 +153,27 @@ $('rnd').onclick=()=>{if(!LIB.length)return toast('No manga yet');read(LIB[Math.
 async function scan(quiet){const f=FS();if(!f){if(!quiet)toast('Folder scan works in the installed app');return}
 try{await f.requestPermissions()}catch(e){}try{await f.mkdir({path:DIR,directory:'DOCUMENTS',recursive:true})}catch(e){}
 let r;try{r=await f.readdir({path:DIR,directory:'DOCUMENTS'})}catch(e){if(!quiet)toast('Cannot read folder. Allow “All files access” in app settings');return}
-const have=new Set(LIB.map(m=>m.id));let n=0;
+const names=new Set(r.files.map(e=>e.name||e));for(const m of LIB)if(m.src!=='fs'||!names.has(m.file)){await delM(m.id);await delF(m.id)}
+await refresh();const have=new Set(LIB.map(m=>m.id));let n=0;
 for(const e of r.files){const name=e.name||e;if(!/\.(zip|cbz)$/i.test(name)||have.has('fs:'+name))continue;toast('Reading '+name);
 const m={id:'fs:'+name,src:'fs',file:name,name};try{await reg(m,await loadZip(m));n++}catch(x){toast('Skipped '+name)}}
 if(n||!quiet)toast(n?`Added ${n} manga`:'Folder is up to date');await refresh()}
 $('scan').onclick=()=>scan();$('imp').onclick=()=>$('fi').click();
-$('fi').onchange=async e=>{for(const f of e.target.files){toast('Importing '+f.name);const id='idb:'+Date.now()+f.name,m={id,src:'idb',name:f.name};
-try{const z=await JSZip.loadAsync(f);await putF(id,f);await reg(m,z)}catch(x){toast('Not a valid manga ZIP')}}e.target.value='';refresh()};
+$('fi').onchange=async e=>{const f0=FS(),fl=[...e.target.files];e.target.value='';if(!f0)return toast('Adding files works in the installed app');
+try{await f0.requestPermissions()}catch(x){}try{await f0.mkdir({path:DIR,directory:'DOCUMENTS',recursive:true})}catch(x){}
+let ok=0;for(const f of fl){toast('Moving '+f.name+'…');const path=DIR+'/'+f.name,C=3*1024*1024;
+try{for(let o=0,first=true;o<f.size;o+=C,first=false){const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f.slice(o,o+C))});
+first?await f0.writeFile({path,directory:'DOCUMENTS',data:b64}):await f0.appendFile({path,directory:'DOCUMENTS',data:b64})}ok++}catch(x){toast('Could not save '+f.name+'. Allow “All files access” in app settings')}}
+if(ok){await scan(true);toast(`${ok} file${ok>1?'s':''} saved to Documents/MangaReader`)}};
 // ---- detail
 function detail(m){const P=m.p,pr=prog[m.id]||0,pc=m.pages>1?Math.round(pr/(m.pages-1)*100):0;
 $('dtb').innerHTML=`<div class="dh"><div class="th">${m.cover?`<img src="${m.cover}" alt="">`:''}</div><div><h2>${esc(P.title)}</h2></div></div><div style="margin-top:12px">
 ${P.artists.length?`<div class="kv"><span>Artist</span><span>${esc(P.artists.join(', '))}</span></div>`:''}${P.langs.length?`<div class="kv"><span>Language</span><span>${esc(P.langs.join(', '))}</span></div>`:''}${P.tags.length?`<div class="kv"><span>Tags</span><span>${esc(P.tags.join(', '))}</span></div>`:''}
 <div class="kv"><span>Pages</span><span>${m.pages}</span></div><div class="kv"><span>File</span><span class="mono" style="font-size:11px;color:var(--muted)">${esc(m.name)}</span></div>
 <div class="kv"><span>Progress</span><span>${pr?`Page ${pr+1} of ${m.pages} (${pc}%)`:'Not started'}<div class="bar"><i style="width:${pc}%"></i></div></span></div></div>
-<div class="acts"><button class="btn p" id="d1">${pr?'Continue reading':'Start reading'}</button><button class="btn" id="d2">${isFav(m)?'★ Saved':'☆ Favourite'}</button>${m.src==='idb'?'<button class="btn" id="d3">Remove</button>':''}</div>`;
+<div class="acts"><button class="btn p" id="d1">${pr?'Continue reading':'Start reading'}</button><button class="btn" id="d2">${isFav(m)?'★ Saved':'☆ Favourite'}</button><button class="btn" id="d3">Delete</button></div>`;
 $('dt').classList.add('on');$('d1').onclick=()=>{$('dt').classList.remove('on');read(m)};$('d2').onclick=()=>{togFav(m);$('dt').classList.remove('on');render()};
-const d3=$('d3');if(d3)d3.onclick=async()=>{if(confirm('Remove “'+P.title+'” from the app?')){await delM(m.id);await delF(m.id);$('dt').classList.remove('on');refresh()}}}
+$('d3').onclick=async()=>{if(!confirm('Delete “'+P.title+'” from Documents/MangaReader?'))return;try{await FS().deleteFile({path:DIR+'/'+m.file,directory:'DOCUMENTS'})}catch(x){return toast('Could not delete the file')}await delM(m.id);$('dt').classList.remove('on');refresh()}}
 $('dt').onclick=e=>{if(e.target===$('dt'))$('dt').classList.remove('on')};
 $('set').onclick=()=>$('st').classList.add('on');$('stc').onclick=()=>$('st').classList.remove('on');$('st').onclick=e=>{if(e.target===$('st'))$('st').classList.remove('on')};
 // ---- reader
