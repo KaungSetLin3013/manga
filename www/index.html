@@ -156,70 +156,6 @@ $('thl').onclick=e=>{const b=e.target.closest('button');if(b)theme(b.dataset.t)}
 async function refresh(){LIB=(await all()).map(m=>({...m,p:parse(m.name||m.id)}));LIB.sort((a,b)=>a.p.title.localeCompare(b.p.title,undefined,{numeric:true}));
 const fill=(id,key,lbl)=>{const v=$(id).value,set=[...new Set(LIB.flatMap(m=>m.p[key]))].sort();$(id).innerHTML=`<option value="">${lbl}</option>`+set.map(x=>`<option>${esc(x)}</option>`).join('');$(id).value=v};
 fill('fa','artists','All artists');fill('fl','langs','All languages');render()}
-function render(){const q=$('q').vg"/></svg></button></div>
-<div class="search"><svg class="i"><use href="#s"/></svg><input type="search" id="q" placeholder="Search title, artist, language…" autocomplete="off"></div></header>
-<div class="filters"><select class="chip" id="so"><option value="t">Sort: title</option><option value="a">Sort: newest</option><option value="r">Sort: last read</option></select><select class="chip" id="fa"><option value="">All artists</option></select><select class="chip" id="fl"><option value="">All languages</option></select>
-<button class="chip" id="cf">★ Favourites</button><button class="chip" id="cu">Unread</button><button class="chip" id="cn">New</button></div>
-<div class="sl" id="sl">Continue reading</div><div class="cr" id="cr"></div><div class="count" id="cnt"></div><div id="grid"></div></div>
-
-<div id="rd" class="hide"><div class="sp" id="sp"></div>
-<div class="tb"><button class="ib" id="bk" aria-label="Back"><svg class="i"><use href="#b"/></svg></button><div class="rt" id="rt"></div><button class="ib" id="rf" aria-label="Favourite" style="font-size:20px;color:var(--gold)">☆</button></div>
-<div id="rc"></div><div id="nf1"></div><div id="nf2"></div>
-<div class="bb"><div class="ro"><button class="btn" id="dr" style="padding:9px 12px;font-size:12px"></button><button class="btn" id="chb" style="padding:9px 12px;font-size:12px">Chapters</button><button class="btn" id="tsb" style="padding:9px 12px;font-size:12px" aria-label="Thumbnails">▦</button><div class="seg"><button id="m1">1 page</button><button id="m2">2 pages</button><button id="m3">Scroll</button></div><span class="pn" id="pn"></span></div>
-<div class="ro"><input type="range" id="rg" min="1" value="1"></div><div id="ts"></div></div></div>
-
-<div class="sheet" id="dt"><div id="dtb"></div></div>
-<div class="sheet" id="st"><div><h2 style="font:700 19px 'Noto Serif JP',serif">Settings</h2>
-<div class="kv"><span>Reader background</span><span><input type="color" id="bgc" value="#111314" style="width:100%;height:44px;border:0;background:none"></span></div>
-<div class="kv"><span>Fit to width</span><span><input type="checkbox" id="fw" style="width:22px;height:22px;accent-color:var(--accent)"></span></div>
-<div class="kv" style="display:block"><div style="font-size:12px;color:var(--muted)">Colour theme, from Sanzo Wada’s Dictionary of Color Combinations</div><div class="th2" id="thl"></div></div>
-<div class="kv"><span>Brightness</span><span><input type="range" id="br" min="30" max="100" style="width:100%"></span></div>
-<div class="kv"><span>Warm filter</span><span><input type="range" id="wm" min="0" max="70" style="width:100%"></span></div>
-<div class="kv"><span>2 pages in landscape</span><span><input type="checkbox" id="au" style="width:22px;height:22px;accent-color:var(--accent)"></span></div>
-<div class="kv"><span>Backup</span><span><button class="btn" id="bu">Save</button> <button class="btn" id="rs">Restore</button></span></div>
-<div class="acts"><button class="btn p" id="stc">Close</button></div></div></div>
-<div id="toast"></div><input type="file" id="fi" accept=".zip,.cbz" multiple hidden>
-<script src="jszip.min.js"></script>
-<script>
-addEventListener('error',e=>{try{toast('Error: '+e.message)}catch(_){}});addEventListener('unhandledrejection',e=>{try{toast('Error: '+(e.reason&&e.reason.message||e.reason))}catch(_){}});
-const $=id=>document.getElementById(id),DIR='MangaReader',esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const FS=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Filesystem;
-const J=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch(e){return d}},S=(k,v)=>localStorage[k]=JSON.stringify(v);
-let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2800)};
-const LANGS=new Set('english japanese chinese korean spanish french german italian portuguese russian thai vietnamese arabic en jp zh ko es fr de it pt ru eng jpn chi kor'.split(' '));
-function parse(raw){let s=raw.replace(/\.\w{2,5}$/,'').trim();const isFav=s.includes('@'),isNew=s.includes('$');s=s.replace(/[@$]/g,'').replace(/\([^)]*\)/g,' ');
-const artists=[],langs=[],tags=[];s=s.replace(/\[([^\]]*)\]/g,(_,v)=>{v=v.trim();if(!v)return' ';LANGS.has(v.toLowerCase())?langs.push(v):(!artists.length&&v.length<60?artists.push(v):tags.push(v));return' '});
-return{title:s.replace(/\s+/g,' ').trim()||raw.replace(/[@$]/g,''),artists,langs,tags,isFav,isNew}}
-// ---- DB
-let DB;const dbo=()=>new Promise((ok,no)=>{const r=indexedDB.open('manga',1);r.onupgradeneeded=()=>{r.result.createObjectStore('files');r.result.createObjectStore('meta',{keyPath:'id'})};r.onsuccess=()=>{DB=r.result;ok()};r.onerror=no});
-const tx=(s,m,f)=>new Promise((ok,no)=>{const q=f(DB.transaction(s,m).objectStore(s));q.onsuccess=()=>ok(q.result);q.onerror=no});
-const all=()=>tx('meta','readonly',s=>s.getAll()),putM=m=>tx('meta','readwrite',s=>s.put(m)),delM=id=>tx('meta','readwrite',s=>s.delete(id)),putF=(id,b)=>tx('files','readwrite',s=>s.put(b,id)),getF=id=>tx('files','readonly',s=>s.get(id)),delF=id=>tx('files','readwrite',s=>s.delete(id));
-const imgs=z=>Object.values(z.files).filter(f=>!f.dir&&/\.(jpe?g|png|webp|gif)$/i.test(f.name)&&!/__MACOSX|\/\./.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-const mime=n=>/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.gif$/i.test(n)?'image/gif':'image/jpeg';
-async function entryBlob(b,off,cs,meth,name){const h=new DataView(await b.slice(off,off+30).arrayBuffer()),st=off+30+h.getUint16(26,true)+h.getUint16(28,true),d=b.slice(st,st+cs,mime(name));
-if(meth===0)return d;if(meth!==8)throw new Error('unsupported zip method');return new Response(d.stream().pipeThrough(new DecompressionStream('deflate-raw')),{headers:{'Content-Type':mime(name)}}).blob()}
-async function openZip(b){const n=b.size,tl=Math.min(n,65557),t=new DataView(await b.slice(n-tl).arrayBuffer());let e=-1;for(let i=tl-22;i>=0;i--)if(t.getUint32(i,true)===0x06054b50){e=i;break}
-if(e<0)throw new Error('not a zip');const cnt=t.getUint16(e+10,true),csz=t.getUint32(e+12,true),cof=t.getUint32(e+16,true);if(cnt===0xffff||cof===0xffffffff)throw new Error('zip64');
-const cd=new DataView(await b.slice(cof,cof+csz).arrayBuffer()),dec=new TextDecoder(),files={};
-for(let p=0,k=0;k<cnt&&cd.getUint32(p,true)===0x02014b50;k++){const meth=cd.getUint16(p+10,true),cs=cd.getUint32(p+20,true),nl=cd.getUint16(p+28,true),xl=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true),off=cd.getUint32(p+42,true),name=dec.decode(new Uint8Array(cd.buffer,p+46,nl));
-files[name]={name,dir:name.endsWith('/'),async:()=>entryBlob(b,off,cs,meth,name)};p+=46+nl+xl+cl}return{files}}
-async function loadZip(m){const f=FS(),path=DIR+'/'+m.file;let b;try{const u=await f.getUri({path,directory:'DOCUMENTS'}),r=await fetch(Capacitor.convertFileSrc(u.uri));if(!r.ok)throw 0;b=await r.blob()}catch(e){const r=await f.readFile({path,directory:'DOCUMENTS'});b=await(await fetch('data:application/zip;base64,'+r.data)).blob()}
-try{return await openZip(b)}catch(e){return JSZip.loadAsync(b)}}
-function chapters(z){const l=imgs(z),g={};l.forEach(f=>{const d=f.name.includes('/')?f.name.slice(0,f.name.lastIndexOf('/')):'';(g[d]=g[d]||[]).push(f)});const k=Object.keys(g).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));return k.length>1?k.map(d=>({name:d.split('/').pop()||'Extra',files:g[d]})):[{name:'',files:l}]}
-async function mkCover(e){const bm=await createImageBitmap(await e.async('blob'),{resizeWidth:360,resizeQuality:'medium'}),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close();return c.toDataURL('image/jpeg',.72)}
-async function reg(m,z){const cs=chapters(z),l=cs.flatMap(c=>c.files);if(!l.length)throw 0;m.pages=l.length;m.added=Date.now();m.ch=cs.length>1?cs.map(c=>[c.name,c.files.length]):null;try{m.cover=await mkCover(l[0])}catch(e){}await putM(m)}
-// ---- state
-let LIB=[],favs=new Set(J('favs',[])),prog=J('prog',{}),pf=J('prefs',{mode:'single',rtl:true,fit:false,bg:'',theme:''});
-const F={fav:0,unread:0,new:0};const isFav=m=>favs.has(m.id)||m.p.isFav;
-pf={sort:'t',bri:100,warm:0,auto:true,...pf};let cp=J('cp',{}),lr=J('lr',{});const savePf=()=>S('prefs',pf);const gpos=m=>(m.ch?m.ch.slice(0,cp[m.id]||0).reduce((a,c)=>a+c[1],0):0)+(prog[m.id]||0);const md=()=>pf.auto&&pf.mode==='single'&&innerWidth>innerHeight?'double':pf.mode;const SORT={t:()=>0,a:(x,y)=>(y.added||0)-(x.added||0),r:(x,y)=>(lr[y.id]||0)-(lr[x.id]||0)};
-function theme(t){pf.theme=t;document.documentElement.dataset.theme=t;savePf();document.querySelectorAll('#thl button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
-const THEMES=[['','#111314','#ebd3a2','#d96629'],['slate','#112f2c','#fbe6a0','#f48067'],['olive','#253122','#f5ecc2','#97acc8']];
-$('thl').innerHTML=THEMES.map(t=>`<button data-t="${t[0]}" aria-label="Theme ${t[0]||'ink'}" style="background:linear-gradient(135deg,${t[1]} 40%,${t[2]} 40% 70%,${t[3]} 70%)"></button>`).join('');
-$('thl').onclick=e=>{const b=e.target.closest('button');if(b)theme(b.dataset.t)};
-// ---- library
-async function refresh(){LIB=(await all()).map(m=>({...m,p:parse(m.name||m.id)}));LIB.sort((a,b)=>a.p.title.localeCompare(b.p.title,undefined,{numeric:true}));
-const fill=(id,key,lbl)=>{const v=$(id).value,set=[...new Set(LIB.flatMap(m=>m.p[key]))].sort();$(id).innerHTML=`<option value="">${lbl}</option>`+set.map(x=>`<option>${esc(x)}</option>`).join('');$(id).value=v};
-fill('fa','artists','All artists');fill('fl','langs','All languages');render()}
 function render(){const q=$('q').value.toLowerCase().trim(),fa=$('fa').value,fl=$('fl').value;const g=$('grid');
 if(!LIB.length){g.innerHTML='';g.style.display='block';g.innerHTML=`<div class="empty"><svg class="i" style="width:44px;height:44px"><use href="#k"/></svg><b>Your library is empty</b>Put ZIP files in <code>Documents/MangaReader</code> and tap the <b>↻</b> button, or tap + to pick a ZIP and move it into that folder.<br><br>Name them <code>Title [Artist] [Language]</code><br><code>@</code> adds a favourite · <code>$</code> marks new</div>`;$('cnt').textContent='';crow(1);return}
 g.style.display='';
@@ -241,15 +177,17 @@ function togFav(m){favs.has(m.id)?favs.delete(m.id):favs.add(m.id);S('favs',[...
 [['cf','fav'],['cu','unread'],['cn','new']].forEach(([id,k])=>$(id).onclick=()=>{F[k]=!F[k];$(id).classList.toggle('on',F[k]);render()});
 $('rnd').onclick=()=>{if(!LIB.length)return toast('No manga yet');read(LIB[Math.floor(Math.random()*LIB.length)])};
 // ---- import / scan
+let FAILS=[];function showFails(){const b=$('fb');b.style.display=FAILS.length?'':'none';b.textContent=`⚠ ${FAILS.length} file${FAILS.length>1?'s':''} couldn’t be loaded · tap for details`}
+$('fb').onclick=()=>{$('dtb').onclick=null;$('dtb').innerHTML='<h2 style="font:700 19px \'Noto Serif JP\',serif">Couldn’t load</h2>'+FAILS.map(f=>`<div class="kv" style="display:block"><div style="font-weight:600;word-break:break-all">${esc(f.n)}</div><div class="mono" style="font-size:11px;color:var(--muted);margin-top:4px;word-break:break-word">${f.s?(f.s/1048576).toFixed(0)+' MB · ':''}${esc(f.m)}</div></div>`).join('');sOn($('dt'))};
 async function scan(quiet){$('scan').classList.add('spin');try{await scan0(quiet)}finally{$('scan').classList.remove('spin')}}
 async function scan0(quiet){const f=FS();if(!f){if(!quiet)toast('Folder scan works in the installed app');return}
 try{await f.requestPermissions()}catch(e){}try{await f.mkdir({path:DIR,directory:'DOCUMENTS',recursive:true})}catch(e){}
 let r;try{r=await f.readdir({path:DIR,directory:'DOCUMENTS'})}catch(e){if(!quiet)toast('Cannot read folder. Allow “All files access” in app settings');return}
 const names=new Set(r.files.map(e=>e.name||e));for(const m of LIB)if(m.src!=='fs'||!names.has(m.file)){await delM(m.id);await delF(m.id)}
-await refresh();const have=new Set(LIB.map(m=>m.id));let n=0,t=0;const todo=r.files.map(e=>e.name||e).filter(x=>/\.(zip|cbz)$/i.test(x)&&!have.has('fs:'+x));
+await refresh();const have=new Set(LIB.map(m=>m.id));let n=0,t=0;FAILS=[];const todo=r.files.map(e=>e.name||e).filter(x=>/\.(zip|cbz)$/i.test(x)&&!have.has('fs:'+x));
 for(const e of r.files){const name=e.name||e;if(!/\.(zip|cbz)$/i.test(name)||have.has('fs:'+name))continue;toast(`Loading ${++t} of ${todo.length}: ${name}`);
-const m={id:'fs:'+name,src:'fs',file:name,name};try{await reg(m,await loadZip(m));n++}catch(x){toast('Skipped '+name+': '+(x&&x.message||x))}}
-if(n||!quiet)toast(n?`Loaded ${n} new manga · ${LIB.length+0} total`:`Nothing new in Documents/MangaReader`);await refresh()}
+const m={id:'fs:'+name,src:'fs',file:name,name};try{await reg(m,await loadZip(m));n++}catch(x){FAILS.push({n:name,s:e.size,m:(x&&x.message)||String(x)})}}
+showFails();if(n||!quiet)toast(n?`Loaded ${n} new manga · ${LIB.length+0} total`:`Nothing new in Documents/MangaReader`);await refresh()}
 $('scan').onclick=()=>scan();$('imp').onclick=()=>$('fi').click();
 $('fi').onchange=async e=>{const f0=FS(),fl=[...e.target.files];e.target.value='';if(!f0)return toast('Adding files works in the installed app');
 try{await f0.requestPermissions()}catch(x){}try{await f0.mkdir({path:DIR,directory:'DOCUMENTS',recursive:true})}catch(x){}
@@ -264,21 +202,25 @@ ${P.artists.length?`<div class="kv"><span>Artist</span><span>${esc(P.artists.joi
 <div class="kv"><span>Pages</span><span>${m.pages}${m.ch?` · ${m.ch.length} chapters`:''}</span></div><div class="kv"><span>File</span><span class="mono" style="font-size:11px;color:var(--muted)">${esc(m.name)}</span></div>
 <div class="kv"><span>Progress</span><span>${pr?`Page ${pr+1} of ${m.pages} (${pc}%)`:'Not started'}<div class="bar"><i style="width:${pc}%"></i></div></span></div></div>
 <div class="acts"><button class="btn p" id="d1">${pr?'Continue reading':'Start reading'}</button><button class="btn" id="d2">${isFav(m)?'★ Saved':'☆ Favourite'}</button><button class="btn" id="d3">Delete</button></div>`;
-$('dtb').onclick=null;$('dt').classList.add('on');$('d1').onclick=()=>{$('dt').classList.remove('on');read(m)};$('d2').onclick=()=>{togFav(m);$('dt').classList.remove('on');render()};
-$('d3').onclick=async()=>{if(!confirm('Delete “'+P.title+'” from Documents/MangaReader?'))return;try{await FS().deleteFile({path:DIR+'/'+m.file,directory:'DOCUMENTS'})}catch(x){return toast('Could not delete the file')}await delM(m.id);$('dt').classList.remove('on');refresh()}}
-$('dt').onclick=e=>{if(e.target===$('dt'))$('dt').classList.remove('on')};
-$('set').onclick=()=>$('st').classList.add('on');$('stc').onclick=()=>$('st').classList.remove('on');$('st').onclick=e=>{if(e.target===$('st'))$('st').classList.remove('on')};
+$('dtb').onclick=null;sOn($('dt'));$('d1').onclick=()=>{sOff($('dt'));read(m)};$('d2').onclick=()=>{togFav(m);sOff($('dt'));render()};
+$('d3').onclick=async()=>{if(!confirm('Delete “'+P.title+'” from Documents/MangaReader?'))return;try{await FS().deleteFile({path:DIR+'/'+m.file,directory:'DOCUMENTS'})}catch(x){return toast('Could not delete the file')}await delM(m.id);sOff($('dt'));refresh()}}
+$('dt').onclick=e=>{if(e.target===$('dt'))sOff($('dt'))};
+$('set').onclick=()=>sOn($('st'));$('stc').onclick=()=>sOff($('st'));$('st').onclick=e=>{if(e.target===$('st'))sOff($('st'))};
 // ---- reader
 let Z,P=[],cur=0,cm=null,U={};const url=i=>U[i]||(U[i]=P[i].async('blob').then(b=>URL.createObjectURL(b)));
+const OV=[];const openOv=(el,fn)=>OV.push({el,fn});const shut=el=>{const i=OV.findIndex(o=>o.el===el);if(i>=0)OV.splice(i,1)};
+const sOn=el=>{if(!el.classList.contains('on'))openOv(el,()=>el.classList.remove('on'));el.classList.add('on')};const sOff=el=>{shut(el);el.classList.remove('on')};
+function closeReader(){shut($('rd'));$('rd').classList.remove('on');$('rc').innerHTML='';immersive(0);render()}
+try{Capacitor.Plugins.App.addListener('backButton',()=>{const o=OV.pop();if(o)o.fn();else Capacitor.Plugins.App.exitApp()})}catch(e){}
 let CS=[],ci=0;
 function immersive(on){try{const sb=Capacitor.Plugins.StatusBar,ka=Capacitor.Plugins.KeepAwake;if(on){sb&&sb.hide();ka&&ka.keepAwake()}else{sb&&sb.show();ka&&ka.allowSleep()}}catch(e){}}
 async function read(m,c){const first=!$('rd').classList.contains('on');if(first){toast('Opening…');try{Z=await loadZip(m)}catch(e){return toast('Could not open this file')}CS=chapters(Z)}
 cm=m;ci=Math.max(0,Math.min(c??(cp[m.id]||0),CS.length-1));if(c!==undefined&&c!==cp[m.id])prog[m.id]=0;cp[m.id]=ci;S('cp',cp);P=CS[ci].files;U={};cur=Math.min(prog[m.id]||0,P.length-1);
 $('rt').textContent=m.p.title+(CS[ci].name?' · '+CS[ci].name:'');$('rg').max=P.length;favBtn();$('chb').style.display=CS.length>1?'':'none';
-if(first){history.pushState({r:1},'');$('rd').classList.add('on','hide');immersive(1)}$('ts').innerHTML='';$('ts').classList.remove('on');draw()}
+if(first){openOv($('rd'),closeReader);$('rd').classList.add('on','hide');immersive(1)}shut($('ts'));$('ts').innerHTML='';$('ts').classList.remove('on');draw()}
 const favBtn=()=>$('rf').textContent=isFav(cm)?'★':'☆';
 $('rf').onclick=()=>{togFav(cm);favBtn()};
-function draw(){const rc=$('rc');rc.innerHTML='';rc.className=pf.mode==='scroll'?'sc':'';rc.style.background=pf.bg||'';
+function draw(){const rc=$('rc');shut(rc);rc.innerHTML='';rc.className=pf.mode==='scroll'?'sc':'';rc.style.background=pf.bg||'';
 $('rd').style.background=pf.bg||'';['m1','m2','m3'].forEach((id,i)=>$(id).classList.toggle('on',['single','double','scroll'][i]===pf.mode));
 $('dr').textContent=pf.rtl?'Right → left':'Left → right';$('dr').style.display=pf.mode==='scroll'?'none':'';$('sp').style.display=pf.mode==='scroll'?'block':'none';
 if(pf.mode==='scroll'){const io=new IntersectionObserver(es=>es.forEach(async e=>{if(e.isIntersecting){io.unobserve(e.target);e.target.src=await url(+e.target.dataset.i)}}),{root:rc,rootMargin:'1500px 0px'});
@@ -294,18 +236,17 @@ $('rg').oninput=e=>{const i=e.target.value-1;pf.mode==='scroll'?$('rc').children
 $('rc').addEventListener('scroll',()=>{if(pf.mode!=='scroll')return;const r=$('rc');$('sp').style.width=r.scrollTop/Math.max(1,r.scrollHeight-r.clientHeight)*100+'%'});
 const step=d=>{const n=cur+d*(md()==='double'?2:1);if(n>=P.length&&CS.length>1&&ci<CS.length-1){toast('Next chapter');return read(cm,ci+1)}if(n<0&&ci>0)return read(cm,ci-1).then(()=>show(P.length-1));show(n)};
 let lt=0,tm;const tap=e=>{const rd=$('rd'),x=e.clientX/innerWidth;if($('rc').classList.contains('z'))return;if(x>.3&&x<.7)return rd.classList.toggle('hide');rd.classList.add('hide');(x>.5)===pf.rtl?step(-1):step(1)};
-$('rc').addEventListener('click',e=>{if(pf.mode==='scroll')return $('rd').classList.toggle('hide');const n=Date.now();if(n-lt<280){clearTimeout(tm);lt=0;const rc=$('rc');if(rc.classList.toggle('z')){rc.scrollLeft=e.clientX/innerWidth*(rc.scrollWidth-rc.clientWidth);rc.scrollTop=e.clientY/innerHeight*(rc.scrollHeight-rc.clientHeight)}return}lt=n;const ev={clientX:e.clientX};tm=setTimeout(()=>{lt=0;tap(ev)},280)});
+$('rc').addEventListener('click',e=>{if(pf.mode==='scroll')return $('rd').classList.toggle('hide');const n=Date.now();if(n-lt<280){clearTimeout(tm);lt=0;const rc=$('rc');if(rc.classList.toggle('z')){rc.scrollLeft=e.clientX/innerWidth*(rc.scrollWidth-rc.clientWidth);rc.scrollTop=e.clientY/innerHeight*(rc.scrollHeight-rc.clientHeight);openOv(rc,()=>rc.classList.remove('z'))}else shut(rc);return}lt=n;const ev={clientX:e.clientX};tm=setTimeout(()=>{lt=0;tap(ev)},280)});
 let tx0=0,ty0=0;$('rc').addEventListener('touchstart',e=>{tx0=e.touches[0].clientX;ty0=e.touches[0].clientY},{passive:true});
 $('rc').addEventListener('touchend',e=>{if(pf.mode==='scroll'||$('rc').classList.contains('z')||e.touches.length||visualViewport.scale>1.05)return;const dx=e.changedTouches[0].clientX-tx0,dy=e.changedTouches[0].clientY-ty0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();(dx>0)===pf.rtl?step(1):step(-1)}},{passive:false});
 [['m1','single'],['m2','double'],['m3','scroll']].forEach(([id,m])=>$(id).onclick=()=>{pf.mode=m;savePf();draw()});
 $('dr').onclick=()=>{pf.rtl=!pf.rtl;savePf();draw()};
-$('bk').onclick=()=>history.back();
-addEventListener('popstate',()=>{if($('rd').classList.contains('on')){$('rd').classList.remove('on');$('rc').innerHTML='';immersive(0);render()}else{$('dt').classList.remove('on');$('st').classList.remove('on')}});
+$('bk').onclick=closeReader;
 addEventListener('resize',()=>{if($('rd').classList.contains('on')&&pf.mode!=='scroll')show(cur)});
 function filt(){$('nf1').style.background=`rgba(0,0,0,${(100-pf.bri)/100})`;$('nf2').style.background=`rgba(255,160,50,${pf.warm/100})`}
 $('br').oninput=e=>{pf.bri=+e.target.value;savePf();filt()};$('wm').oninput=e=>{pf.warm=+e.target.value;savePf();filt()};$('au').onchange=e=>{pf.auto=e.target.checked;savePf()};
-$('tsb').onclick=()=>{const t=$('ts');t.classList.toggle('on');if(!t.innerHTML){const io=new IntersectionObserver(es=>es.forEach(async e=>{if(e.isIntersecting){io.unobserve(e.target);e.target.src=await url(+e.target.dataset.i)}}),{root:t,rootMargin:'400px'});P.forEach((_,i)=>{const im=document.createElement('img');im.dataset.i=i;im.onclick=()=>pf.mode==='scroll'?$('rc').children[i]?.scrollIntoView():show(i);t.append(im);io.observe(im)})}t.children[cur]?.scrollIntoView({inline:'center',block:'nearest'})};
-$('chb').onclick=()=>{$('dtb').innerHTML='<h2 style="font:700 19px \'Noto Serif JP\',serif">Chapters</h2><div class="chl">'+CS.map((c,i)=>`<button class="btn${i===ci?' p':''}" data-i="${i}">${esc(c.name)} <span class="mono" style="float:right;font-size:11px">${c.files.length}p</span></button>`).join('')+'</div>';$('dt').classList.add('on');$('dtb').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.i!==undefined){$('dt').classList.remove('on');read(cm,+b.dataset.i)}}};
+$('tsb').onclick=()=>{const t=$('ts');if(t.classList.toggle('on'))openOv(t,()=>t.classList.remove('on'));else shut(t);if(!t.innerHTML){const io=new IntersectionObserver(es=>es.forEach(async e=>{if(e.isIntersecting){io.unobserve(e.target);e.target.src=await url(+e.target.dataset.i)}}),{root:t,rootMargin:'400px'});P.forEach((_,i)=>{const im=document.createElement('img');im.dataset.i=i;im.onclick=()=>pf.mode==='scroll'?$('rc').children[i]?.scrollIntoView():show(i);t.append(im);io.observe(im)})}t.children[cur]?.scrollIntoView({inline:'center',block:'nearest'})};
+$('chb').onclick=()=>{$('dtb').innerHTML='<h2 style="font:700 19px \'Noto Serif JP\',serif">Chapters</h2><div class="chl">'+CS.map((c,i)=>`<button class="btn${i===ci?' p':''}" data-i="${i}">${esc(c.name)} <span class="mono" style="float:right;font-size:11px">${c.files.length}p</span></button>`).join('')+'</div>';sOn($('dt'));$('dtb').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.i!==undefined){sOff($('dt'));read(cm,+b.dataset.i)}}};
 $('bu').onclick=async()=>{try{await FS().writeFile({path:DIR+'/mangareader-backup.json',directory:'DOCUMENTS',data:JSON.stringify({favs:[...favs],prog,cp,lr,pf}),encoding:'utf8',recursive:true});toast('Backup saved in Documents/MangaReader')}catch(e){toast('Could not write the backup')}};
 $('rs').onclick=async()=>{try{const r=await FS().readFile({path:DIR+'/mangareader-backup.json',directory:'DOCUMENTS',encoding:'utf8'}),d=JSON.parse(r.data);S('favs',d.favs);S('prog',d.prog);S('cp',d.cp||{});S('lr',d.lr||{});S('prefs',d.pf);toast('Restored');setTimeout(()=>location.reload(),700)}catch(e){toast('No backup found in the folder')}};
 $('bgc').oninput=e=>{pf.bg=e.target.value;savePf()};$('fw').onchange=e=>{pf.fit=e.target.checked;savePf()};
